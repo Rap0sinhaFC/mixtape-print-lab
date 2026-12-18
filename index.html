@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mixtape Print Lab ✦ Disquete, CD & Parede</title>
+  <style>
+    :root {
+      --studio-bg: #181412;
+      --panel-bg: #221c19;
+      --panel-border: rgba(255, 240, 224, 0.12);
+      --text: #f5ede6;
+      --muted: #b8a99a;
+      --accent: #d97736;
+      --input-bg: #2c2420;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(217, 119, 54, 0.12), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(168, 130, 96, 0.10), transparent 45%),
+        var(--studio-bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+    }
+
+    /* Painel lateral de controles */
+    .sidebar {
+      background: var(--panel-bg);
+      border-right: 1px solid var(--panel-border);
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      overflow-y: auto;
+      max-height: 100vh;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .group label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Botões de formato */
+    .format-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .format-btn {
+      background: var(--input-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .format-btn span {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 400;
+      opacity: 0.78;
+      margin-top: 2px;
+    }
+
+    .format-btn.active {
+      background: rgba(217, 119, 54, 0.2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.4;
+      font-size: 0.8rem;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Upload de imagem */
+    .upload-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-upload {
+      flex: 1;
+      background: rgba(217, 119, 54, 0.12);
+      border: 1px dashed rgba(217, 119, 54, 0.55);
+      color: #f6d5bc;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-upload:hover {
+      background: rgba(217, 119, 54, 0.22);
+    }
+
+    .btn-clear {
+      background: var(--input-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-clear.hidden { display: none; }
+
+    /* Paletas terrosas e pastéis */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .swatch {
+      height: 30px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      overflow: hidden;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+
+    .swatch:hover { transform: scale(1.06); }
+    .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+    .swatch i { flex: 1; display: block; }
+
+    /* Toggles */
+    .toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text);
+      background: var(--input-bg);
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      cursor: pointer;
+    }
+
+    .toggle-item input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* Botões de ação */
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #d97736, #c26125);
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.12s;
+    }
+
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { background: #362c27; }
+
+    /* Área de preview */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      gap: 16px;
+      overflow: auto;
+    }
+
+    .canvas-frame {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+    }
+
+    canvas#previewCanvas {
+      max-width: min(440px, 78vw);
+      max-height: 70vh;
+      height: auto;
+      width: auto;
+      display: block;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      background: #fff;
+    }
+
+    .stage-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* Responsivo */
+    @media (max-width: 860px) {
+      body {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        max-height: none;
+        border-right: none;
+        border-bottom: 1px solid var(--panel-border);
+      }
+      .stage {
+        padding: 22px 14px 36px;
+      }
+    }
+
+    /* Impressão em tamanho real (mm) */
+    @media print {
+      body {
+        background: #fff !important;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+      }
+      .sidebar, .stage-hint { display: none !important; }
+      .stage { padding: 0 !important; }
+      .canvas-frame {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        background: none !important;
+      }
+      canvas#previewCanvas {
+        box-shadow: none !important;
+        max-width: none !important;
+        max-height: none !important;
+      }
+      body[data-format="floppy"] canvas#previewCanvas {
+        width: 70mm !important;
+        height: 70mm !important;
+      }
+      body[data-format="cd"] canvas#previewCanvas {
+        width: 120mm !important;
+        height: 120mm !important;
+      }
+      body[data-format="polaroid"] canvas#previewCanvas {
+        width: 88mm !important;
+        height: 107mm !important;
+      }
+    }
+  </style>
+</head>
+<body data-format="floppy">
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>💾 Mixtape Print Lab</h1>
+      <p>Monte, baixe ou imprima em tamanho real pra colar no disquete, CD ou parede.</p>
+    </div>
+
+    <div class="group">
+      <label>Formato de Impressão</label>
+      <div class="format-tabs">
+        <button type="button" class="format-btn active" data-format="floppy">
+          Disquete 3.5"
+          <span>70 × 70 mm</span>
+        </button>
+        <button type="button" class="format-btn" data-format="cd">
+          Capa de CD
+          <span>120 × 120 mm</span>
+        </button>
+        <button type="button" class="format-btn" data-format="polaroid">
+          Polaroid
+          <span>88 × 107 mm</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="group">
+      <label>Foto de Capa (opcional)</label>
+      <div class="upload-row">
+        <label class="btn-upload" for="inImage" id="uploadLabel">🌻 Escolher foto</label>
+        <button type="button" class="btn-clear hidden" id="clearImageBtn" title="Remover foto">✕</button>
+        <input type="file" id="inImage" accept="image/*" hidden />
+      </div>
+    </div>
+
+    <div class="group">
+      <label>Título da Mixtape / Álbum</label>
+      <input type="text" id="inTitle" value="Férias sem pressa" maxlength="28" />
+    </div>
+
+    <div class="two-col">
+      <div class="group">
+        <label>Subtítulo / Vibe</label>
+        <input type="text" id="inSubtitle" value="MPB & tarde na rede" maxlength="26" />
+      </div>
+      <div class="group">
+        <label>Data / Selo</label>
+        <input type="text" id="inStamp" value="VOL. 01 • 2026" maxlength="18" />
+      </div>
+    </div>
+
+    <div class="group">
+      <label>Faixas (uma por linha)</label>
+      <textarea id="inTracks">01. Acima do Sol
+02. Trevo (Tu)
+03. Velha Infância
+04. Tempo Perdido</textarea>
+    </div>
+
+    <div class="group">
+      <label>Paleta (Terrosos & Pastéis)</label>
+      <div class="palette-grid" id="paletteGrid"></div>
+    </div>
+
+    <div class="group">
+      <label>Acabamento</label>
+      <div class="toggles">
+        <label class="toggle-item">
+          <span>Linhas pautadas (papel antigo)</span>
+          <input type="checkbox" id="optRuled" checked />
+        </label>
+        <label class="toggle-item">
+          <span>Textura suave de papel</span>
+          <input type="checkbox" id="optGrain" checked />
+        </label>
+        <label class="toggle-item">
+          <span>Marcas de corte / dobra</span>
+          <input type="checkbox" id="optGuides" checked />
+        </label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn-primary" id="downloadBtn">⬇ Baixar PNG (Alta Resolução)</button>
+      <button type="button" class="btn-secondary" id="printBtn">🖨 Imprimir em Tamanho Real</button>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="canvas-frame">
+      <canvas id="previewCanvas" width="840" height="840"></canvas>
+    </div>
+    <p class="stage-hint" id="stageHint">
+      Etiqueta de disquete 3.5" — <strong>70 × 70 mm</strong> (com linha tracejada de dobra superior em 16 mm).<br />
+      Na hora de imprimir, use escala <strong>100% (sem ajustar à página)</strong> para manter a medida exata.
+    </p>
+  </main>
+
+  <script>
+    const FORMATS = {
+      floppy: {
+        w: 827, h: 827, // ~300 DPI for 70x70 mm
+        label: 'Etiqueta de disquete 3.5" — <strong>70 × 70 mm</strong> (com linha tracejada de dobra superior em 16 mm).',
+        filename: "etiqueta-disquete-mixtape.png"
+      },
+      cd: {
+        w: 1417, h: 1417, // ~300 DPI for 120x120 mm
+        label: 'Capa frontal de caixinha de CD (jewel case) — <strong>120 × 120 mm</strong> (ótima pra parede também!).',
+        filename: "capa-cd-mixtape.png"
+      },
+      polaroid: {
+        w: 1039, h: 1264, // ~300 DPI for 88x107 mm
+        label: 'Card estilo Polaroid pra colar na parede — <strong>88 × 107 mm</strong>.',
+        filename: "polaroid-mixtape.png"
+      }
+    };
+
+    // Paletas em tons terrosos, pastéis e monocromáticos
+    const PALETTES = [
+      { name: "Terracota", paper: "#f6efe6", band: "#c86d42", ink: "#2d211b", muted: "#7c6558", line: "rgba(124,101,88,0.22)" },
+      { name: "Girassol", paper: "#faf3e0", band: "#d9a036", ink: "#2f2617", muted: "#7d6d52", line: "rgba(125,109,82,0.22)" },
+      { name: "Sálvia", paper: "#eef2ea", band: "#6e8a6b", ink: "#222b21", muted: "#5f6e5c", line: "rgba(95,110,92,0.22)" },
+      { name: "Areia", paper: "#f4eee5", band: "#a48970", ink: "#2d2620", muted: "#78695c", line: "rgba(120,105,92,0.22)" },
+      { name: "Pêssego Pastel", paper: "#fcf2ec", band: "#e6a78d", ink: "#3b2822", muted: "#8c6d63", line: "rgba(140,109,99,0.2)" },
+      { name: "Céu Pastel", paper: "#eef4f8", band: "#89adc4", ink: "#1e2a33", muted: "#5b7180", line: "rgba(91,113,128,0.2)" },
+      { name: "Lavanda", paper: "#f4f1f8", band: "#a695bd", ink: "#292333", muted: "#6c617a", line: "rgba(108,97,122,0.2)" },
+      { name: "Mono Papel", paper: "#f2f1ee", band: "#2b2927", ink: "#1c1b19", muted: "#68645e", line: "rgba(60,58,54,0.2)" }
+    ];
+
+    let currentFormat = "floppy";
+    let currentPalette = PALETTES[0];
+    let uploadedImg = null;
+
+    const canvas = document.getElementById("previewCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const inTitle = document.getElementById("inTitle");
+    const inSubtitle = document.getElementById("inSubtitle");
+    const inStamp = document.getElementById("inStamp");
+    const inTracks = document.getElementById("inTracks");
+    const optRuled = document.getElementById("optRuled");
+    const optGrain = document.getElementById("optGrain");
+    const optGuides = document.getElementById("optGuides");
+    const inImage = document.getElementById("inImage");
+    const uploadLabel = document.getElementById("uploadLabel");
+    const clearImageBtn = document.getElementById("clearImageBtn");
+    const stageHint = document.getElementById("stageHint");
+
+    // Cria botões da paleta
+    const paletteGrid = document.getElementById("paletteGrid");
+    PALETTES.forEach((p, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "swatch" + (idx === 0 ? " active" : "");
+      btn.title = p.name;
+      btn.innerHTML = `<i style="background:${p.paper}"></i><i style="background:${p.band}"></i><i style="background:${p.ink}"></i>`;
+      btn.addEventListener("click", () => {
+        currentPalette = p;
+        document.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
+        btn.classList.add("active");
+        render();
+      });
+      paletteGrid.appendChild(btn);
+    });
+
+    // Troca de formato
+    document.querySelectorAll(".format-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentFormat = btn.dataset.format;
+        document.body.dataset.format = currentFormat;
+        document.querySelectorAll(".format-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        stageHint.innerHTML = `${FORMATS[currentFormat].label}<br />Na hora de imprimir, use escala <strong>100% (sem ajustar à página)</strong> para manter a medida exata.`;
+        render();
+      });
+    });
+
+    // Upload de imagem
+    inImage.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedImg = img;
+          uploadLabel.textContent = "✅ Foto carregada";
+          clearImageBtn.classList.remove("hidden");
+          render();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    clearImageBtn.addEventListener("click", () => {
+      uploadedImg = null;
+      inImage.value = "";
+      uploadLabel.textContent = "🌻 Escolher foto";
+      clearImageBtn.classList.add("hidden");
+      render();
+    });
+
+    [inTitle, inSubtitle, inStamp, inTracks, optRuled, optGrain, optGuides].forEach((el) => {
+      el.addEventListener("input", render);
+      el.addEventListener("change", render);
+    });
+
+    // Desenha imagem preenchida (cover)
+    function drawCoverImage(img, x, y, w, h) {
+      const imgRatio = img.width / img.height;
+      const boxRatio = w / h;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (imgRatio > boxRatio) {
+        sw = img.height * boxRatio;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / boxRatio;
+        sy = (img.height - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    // Textura suave de papel
+    function drawPaperGrain(w, h) {
+      ctx.save();
+      ctx.globalAlpha = 0.045;
+      const count = Math.floor((w * h) / 220);
+      for (let i = 0; i < count; i++) {
+        const gx = Math.random() * w;
+        const gy = Math.random() * h;
+        ctx.fillStyle = Math.random() > 0.5 ? "#000" : "#fff";
+        ctx.fillRect(gx, gy, 2, 2);
+      }
+      ctx.restore();
+    }
+
+    // Marcas de corte externas discretas
+    function drawCropMarks(w, h) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(0,0,0,0.28)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.strokeRect(2, 2, w - 4, h - 4);
+      ctx.restore();
+    }
+
+    function drawMiniSun(x, y, r, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function renderFloppy(W, H, p, title, subtitle, stamp, tracks) {
+      const foldY = Math.round(H * (16 / 70)); // 16mm top spine
+
+      // Faixa superior (borda que dobra)
+      ctx.fillStyle = p.band;
+      ctx.fillRect(0, 0, W, foldY);
+
+      // Texto na lombada superior
+      ctx.fillStyle = "#fff";
+      ctx.font = `700 ${Math.round(W * 0.042)}px "Courier New", monospace`;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      ctx.fillText(title.toUpperCase().slice(0, 22), 38, foldY / 2);
+
+      ctx.textAlign = "right";
+      ctx.font = `600 ${Math.round(W * 0.03)}px "Courier New", monospace`;
+      ctx.fillText(stamp.toUpperCase(), W - 38, foldY / 2);
+
+      // Área frontal
+      const pad = 42;
+      const bodyTop = foldY + 34;
+
+      // Quadro de imagem ou ilustração minimalista
+      const artSize = 260;
+      ctx.save();
+      ctx.fillStyle = p.band + "2e";
+      ctx.fillRect(pad, bodyTop, artSize, artSize);
+      if (uploadedImg) {
+        drawCoverImage(uploadedImg, pad, bodyTop, artSize, artSize);
+      } else {
+        drawMiniSun(pad + artSize / 2, bodyTop + artSize * 0.45, 58, p.band);
+        ctx.fillStyle = p.ink;
+        ctx.globalAlpha = 0.14;
+        ctx.fillRect(pad, bodyTop + artSize * 0.68, artSize, artSize * 0.32);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = p.paper;
+        ctx.font = `700 22px "Courier New", monospace`;
+        ctx.textAlign = "center";
+        ctx.fillText("LADO A", pad + artSize / 2, bodyTop + artSize * 0.84);
+      }
+      ctx.strokeStyle = p.ink;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(pad, bodyTop, artSize, artSize);
+      ctx.restore();
+
+      // Cabeçalho ao lado da arte
+      const infoX = pad + artSize + 34;
+      const infoW = W - infoX - pad;
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = p.muted;
+      ctx.font = `700 20px "Courier New", monospace`;
+      ctx.fillText("MIXTAPE // 3.5\"", infoX, bodyTop + 6);
+
+      ctx.fillStyle = p.ink;
+      ctx.font = `800 44px "Segoe UI", sans-serif`;
+      wrapText(title, infoX, bodyTop + 44, infoW, 48, 2);
+
+      ctx.fillStyle = p.muted;
+      ctx.font = `500 24px "Segoe UI", sans-serif`;
+      ctx.fillText(subtitle, infoX, bodyTop + 158);
+
+      // Etiquetazinha
+      ctx.fillStyle = p.band;
+      ctx.fillRect(infoX, bodyTop + 206, 178, 42);
+      ctx.fillStyle = "#fff";
+      ctx.font = `700 18px "Courier New", monospace`;
+      ctx.textBaseline = "middle";
+      ctx.fillText(stamp || "HI-FI", infoX + 14, bodyTop + 227);
+
+      // Seção pautada de faixas
+      const tracksTop = bodyTop + artSize + 44;
+      const lineStep = 50;
+
+      if (optRuled.checked) {
+        ctx.strokeStyle = p.line;
+        ctx.lineWidth = 2;
+        for (let y = tracksTop + 44; y < H - 40; y += lineStep) {
+          ctx.beginPath();
+          ctx.moveTo(pad, y);
+          ctx.lineTo(W - pad, y);
+          ctx.stroke();
+        }
+      }
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = p.ink;
+      ctx.font = `600 24px "Courier New", monospace`;
+      tracks.slice(0, 5).forEach((line, i) => {
+        ctx.fillText(line.slice(0, 38), pad + 6, tracksTop + 12 + i * lineStep);
+      });
+
+      // Linha de dobra superior
+      if (optGuides.checked) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(255,255,255,0.65)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.moveTo(0, foldY);
+        ctx.lineTo(W, foldY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function renderCD(W, H, p, title, subtitle, stamp, tracks) {
+      const pad = 76;
+
+      // Borda interna sutil
+      ctx.strokeStyle = p.ink;
+      ctx.globalAlpha = 0.18;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(pad - 24, pad - 24, W - (pad - 24) * 2, H - (pad - 24) * 2);
+      ctx.globalAlpha = 1;
+
+      // Cabeçalho
+      ctx.fillStyle = p.muted;
+      ctx.font = `700 26px "Courier New", monospace`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("COMPACT DISC • DIGITAL AUDIO", pad, pad);
+
+      ctx.textAlign = "right";
+      ctx.fillText(stamp.toUpperCase(), W - pad, pad);
+
+      // Arte central grande
+      const artTop = pad + 56;
+      const artH = 740;
+      const artW = W - pad * 2;
+
+      ctx.save();
+      ctx.fillStyle = p.band + "2e";
+      ctx.fillRect(pad, artTop, artW, artH);
+      if (uploadedImg) {
+        drawCoverImage(uploadedImg, pad, artTop, artW, artH);
+      } else {
+        drawMiniSun(W / 2, artTop + artH * 0.48, 175, p.band);
+        ctx.fillStyle = p.ink;
+        ctx.globalAlpha = 0.12;
+        ctx.fillRect(pad, artTop + artH * 0.72, artW, artH * 0.28);
+        ctx.globalAlpha = 1;
+      }
+      ctx.strokeStyle = p.ink;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(pad, artTop, artW, artH);
+      ctx.restore();
+
+      // Título + subtítulo
+      const textTop = artTop + artH + 46;
+      ctx.textAlign = "left";
+      ctx.fillStyle = p.ink;
+      ctx.font = `800 78px "Segoe UI", sans-serif`;
+      ctx.fillText(title, pad, textTop);
+
+      ctx.fillStyle = p.muted;
+      ctx.font = `500 34px "Segoe UI", sans-serif`;
+      ctx.fillText(subtitle, pad, textTop + 92);
+
+      // Tracklist em duas colunas no rodapé
+      const trTop = textTop + 170;
+      if (optRuled.checked) {
+        ctx.strokeStyle = p.line;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pad, trTop - 22);
+        ctx.lineTo(W - pad, trTop - 22);
+        ctx.stroke();
+      }
+
+      ctx.font = `600 26px "Courier New", monospace`;
+      ctx.fillStyle = p.ink;
+      tracks.slice(0, 6).forEach((line, i) => {
+        const col = i < 3 ? 0 : 1;
+        const row = i % 3;
+        const x = col === 0 ? pad : W / 2 + 24;
+        const y = trTop + row * 48;
+        ctx.fillText(line.slice(0, 28), x, y);
+      });
+
+      // Selo pequeno
+      ctx.fillStyle = p.band;
+      ctx.beginPath();
+      ctx.arc(W - pad - 44, textTop + 56, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = p.paper;
+      ctx.beginPath();
+      ctx.arc(W - pad - 44, textTop + 56, 11, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function renderPolaroid(W, H, p, title, subtitle, stamp, tracks) {
+      const sidePad = 62;
+      const topPad = 62;
+      const artW = W - sidePad * 2;
+      const artH = 850;
+
+      // Foto principal
+      ctx.save();
+      ctx.fillStyle = p.band + "2e";
+      ctx.fillRect(sidePad, topPad, artW, artH);
+      if (uploadedImg) {
+        drawCoverImage(uploadedImg, sidePad, topPad, artW, artH);
+      } else {
+        drawMiniSun(W / 2, topPad + artH * 0.45, 160, p.band);
+        ctx.fillStyle = p.ink;
+        ctx.globalAlpha = 0.1;
+        ctx.fillRect(sidePad, topPad + artH * 0.7, artW, artH * 0.3);
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+
+      // Área de legenda
+      const capTop = topPad + artH + 46;
+      if (optRuled.checked) {
+        ctx.strokeStyle = p.line;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sidePad, capTop + 128);
+        ctx.lineTo(W - sidePad, capTop + 128);
+        ctx.stroke();
+      }
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = p.ink;
+      ctx.font = `700 54px "Segoe UI", sans-serif`;
+      ctx.fillText(title, sidePad, capTop);
+
+      ctx.fillStyle = p.muted;
+      ctx.font = `500 28px "Segoe UI", sans-serif`;
+      ctx.fillText(subtitle, sidePad, capTop + 72);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = p.band;
+      ctx.font = `700 24px "Courier New", monospace`;
+      ctx.fillText(stamp.toUpperCase(), W - sidePad, capTop + 16);
+
+      // Primeira faixa como nota musical no rodapé
+      ctx.textAlign = "left";
+      ctx.fillStyle = p.ink;
+      ctx.font = `600 25px "Courier New", monospace`;
+      const firstTrack = tracks[0] ? `♪ ${tracks[0]}` : "♪ toca-fitas das férias";
+      ctx.fillText(firstTrack.slice(0, 38), sidePad, capTop + 150);
+    }
+
+    function wrapText(text, x, y, maxWidth, lineHeight, maxLines) {
+      const words = text.split(" ");
+      let line = "";
+      let lineCount = 0;
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line + words[i] + " ";
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line.trim(), x, y + lineCount * lineHeight);
+          line = words[i] + " ";
+          lineCount++;
+          if (lineCount >= maxLines - 1) break;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, y + lineCount * lineHeight);
+    }
+
+    function render() {
+      const fmt = FORMATS[currentFormat];
+      canvas.width = fmt.w;
+      canvas.height = fmt.h;
+
+      const p = currentPalette;
+      const title = inTitle.value.trim() || "Mixtape";
+      const subtitle = inSubtitle.value.trim() || "";
+      const stamp = inStamp.value.trim() || "";
+      const tracks = inTracks.value
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      // Fundo papel
+      ctx.fillStyle = p.paper;
+      ctx.fillRect(0, 0, fmt.w, fmt.h);
+
+      if (currentFormat === "floppy") {
+        renderFloppy(fmt.w, fmt.h, p, title, subtitle, stamp, tracks);
+      } else if (currentFormat === "cd") {
+        renderCD(fmt.w, fmt.h, p, title, subtitle, stamp, tracks);
+      } else {
+        renderPolaroid(fmt.w, fmt.h, p, title, subtitle, stamp, tracks);
+      }
+
+      if (optGrain.checked) drawPaperGrain(fmt.w, fmt.h);
+      if (optGuides.checked) drawCropMarks(fmt.w, fmt.h);
+    }
+
+    // Download PNG
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = FORMATS[currentFormat].filename;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    // Impressão em tamanho real
+    document.getElementById("printBtn").addEventListener("click", () => {
+      window.print();
+    });
+
+    render();
+  </script>
+</body>
+</html>
